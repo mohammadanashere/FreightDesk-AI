@@ -1,0 +1,483 @@
+{
+  "vw_AirOutstanding": {
+    "view_name": "vw_AirOutstanding",
+    "sql_hash": "7cef74beb5393ea09c9521d37cf526f00b292493cb73067213460a6430f6e558",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:08.925578+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  },
+  "vw_AllOutstanding": {
+    "view_name": "vw_AllOutstanding",
+    "sql_hash": "bb554d174a3183f379cc242fe0883ac948b5bd1eee078e6edae011bb76420265",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:08.935523+00:00",
+    "line_count": 1,
+    "known_hazards": [
+      "Inherits all hazards from vw_FLOutstanding and vw_AirOutstanding.",
+      "Mixed currency rows \u2014 sum only within a single currency."
+    ]
+  },
+  "vw_AllSaleBills": {
+    "view_name": "vw_AllSaleBills",
+    "sql_hash": "6ae046d978844720a7224c61e8ef234ab29dd8ef9c818889cdecb6915b63fa35",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:08.936290+00:00",
+    "line_count": 1,
+    "known_hazards": [
+      "Does not filter IsDeleted or IsNullified \u2014 always filter on outer query."
+    ]
+  },
+  "VW_BK_BookingETADetails": {
+    "view_name": "VW_BK_BookingETADetails",
+    "sql_hash": "914f292439c0dd87e857f75bc77f21dd8c4e9e324aaf9e3bb5d309b1cca18a8e",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:08.944425+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  },
+  "VW_BookingSummary": {
+    "view_name": "VW_BookingSummary",
+    "sql_hash": "f7a0ca927589628d4d27f6fb386cfec138abfe600ab2d94e073b8fc87c962f75",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:08.944856+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  },
+  "vw_BookingSummary_export": {
+    "view_name": "vw_BookingSummary_export",
+    "sql_hash": "59bceb164b171b77b16f23b32f3bee8bf704ab376e624da4a87dd2a944d0ce19",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:08.954057+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  },
+  "vw_BookingSummaryList": {
+    "view_name": "vw_BookingSummaryList",
+    "sql_hash": "7fddc58c217b7aec1365edf34bf745224fb4ce818929efead0d092750feca9f8",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:08.961250+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  },
+  "VW_BookingSummaryView": {
+    "view_name": "VW_BookingSummaryView",
+    "sql_hash": "97f8a58030b46e7beb5d655319a468871f1db35b8e32aa2657532dc1df0f21be",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:08.962328+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  },
+  "vw_CombinedReceiptListing": {
+    "view_name": "vw_CombinedReceiptListing",
+    "sql_hash": "2eab5b22a28df9d5e91ca8bd163b42bb4b10c1b7383df1fea33c9e0a6d4079b9",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:08.962610+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  },
+  "vw_DailyReport": {
+    "view_name": "vw_DailyReport",
+    "sql_hash": "256882fb1ada746fc7002864da295efc74fe3fda5fe22ee7e500b9e92c984adf",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:08.962944+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  },
+  "vw_DSRReport": {
+    "view_name": "vw_DSRReport",
+    "sql_hash": "d8c075b52f946141ec61936cf1faa6f3148b55130a4325b3aacf21c1f3d42841",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:08.963990+00:00",
+    "line_count": 1,
+    "known_hazards": [
+      "UserCountry is a column, not a filter \u2014 always add WHERE UserCountry = ?",
+      "IsNullified is exposed but not filtered \u2014 always add WHERE IsNullified = 0",
+      "PaymentStatus and PaidAmount columns are always NULL in this view."
+    ]
+  },
+  "vw_ExportBookingSummary": {
+    "view_name": "vw_ExportBookingSummary",
+    "sql_hash": "ea9c47217a655643227ca0b294700c1988b60392bf0e08778e70ed2579b35078",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:08.974009+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  },
+  "VW_FLBillRegister": {
+    "view_name": "VW_FLBillRegister",
+    "sql_hash": "632e1c40559bfdb1f2f26f1df8491d305697cbbd251b0d7d8e8081fda6d02d7a",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:08.983953+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  },
+  "vw_FLOutstanding": {
+    "view_name": "vw_FLOutstanding",
+    "sql_hash": "c09fa95e22f84f827f1254f6ef2d4b97a98f9a8286603b1bdfa6e065b8bad20a",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:08.984386+00:00",
+    "line_count": 1,
+    "known_hazards": [
+      "Only includes IsDuebill=1 bills \u2014 Proforma bills excluded.",
+      "Currency not converted \u2014 do not sum BuyCurrency \u2260 SellCurrency rows.",
+      "Share split assumes CCL/BL = 60/40, all others = 50/50."
+    ]
+  },
+  "vw_FLOutstanding_3thing": {
+    "view_name": "vw_FLOutstanding_3thing",
+    "sql_hash": "cebd4521b174bde0ff680cf4e3e336d9cf1fdc3fbaa63dffb7eabff23aecb903",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:08.992653+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  },
+  "vw_FLOutstanding_tmp": {
+    "view_name": "vw_FLOutstanding_tmp",
+    "sql_hash": "41eb4e0524ce14b6213d50a2e23638589ae7dda60a062922e6638b1a123ad141",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:09.001158+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  },
+  "vw_ImportBookingSummary": {
+    "view_name": "vw_ImportBookingSummary",
+    "sql_hash": "e7d19ecbe4d5136a6ed4d8cb1c9a787e0e5326c72cd48482124a0dc451f2453e",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:09.009562+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  },
+  "vw_ImportBookingSummary_Chennai": {
+    "view_name": "vw_ImportBookingSummary_Chennai",
+    "sql_hash": "fc2601ebd5544ad0bcf227ab26cc7473841a29bbc080651e0743cfbb96d7d875",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:09.017825+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  },
+  "vw_ImportBookingSummary_SriLanka_USA": {
+    "view_name": "vw_ImportBookingSummary_SriLanka_USA",
+    "sql_hash": "67d6537a54a32bc6f06ced579974c38e560de40e734201035909fb4e46d528ed",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:09.025924+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  },
+  "vw_JobReport_Complete_Second": {
+    "view_name": "vw_JobReport_Complete_Second",
+    "sql_hash": "52568b43ffa44209c0d8ddb0a8e0b76f12ae2f11ffe758420099a558306b87da",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:09.035191+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  },
+  "vw_JobReport_Summary_Second": {
+    "view_name": "vw_JobReport_Summary_Second",
+    "sql_hash": "acfcb706f309d6afcbf8b01c76297472105516f1eb09728f9ed2fecf426ad0ff",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:09.043750+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  },
+  "vw_LossShipmentPayableReport": {
+    "view_name": "vw_LossShipmentPayableReport",
+    "sql_hash": "467a04f2b42b2442d8262c4473c486b6e592ef614b0fc8827667b39b1434ebda",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:09.056174+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  },
+  "vw_LossShipmentVoucherLinks": {
+    "view_name": "vw_LossShipmentVoucherLinks",
+    "sql_hash": "42acab9dc4c1770845cd02c100f73ba8bb45945d022ace0a80b600caac3d84c4",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:09.064853+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  },
+  "vw_MasterReport": {
+    "view_name": "vw_MasterReport",
+    "sql_hash": "d2fc096a907278f8712df30b65090c8bca1d613425a1bee6e94956d9a1190909",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:09.071897+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  },
+  "vw_OfficeReport": {
+    "view_name": "vw_OfficeReport",
+    "sql_hash": "05657d520c7dcd5bb8f69404a1bfea057c5868585d2dc2a1e03849d0f9d362e6",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:09.079981+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  },
+  "vw_Overseas_HBL_Collect": {
+    "view_name": "vw_Overseas_HBL_Collect",
+    "sql_hash": "89abde9c6d407b027c7e96a275ea41aedb58a5c4cee12be8083dbebf5af318e2",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:09.090411+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  },
+  "vw_Overseas_MBL_Collect": {
+    "view_name": "vw_Overseas_MBL_Collect",
+    "sql_hash": "067724a0647be388d01289ab86c28caa6c4c90800eb09bcb54c56925fd75e795",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:09.098871+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  },
+  "vw_OverseasOutstanding": {
+    "view_name": "vw_OverseasOutstanding",
+    "sql_hash": "0024fe41eca7ca27f15fed7500c7540c7a4d2bbc3e757b23ad9529bc0ca0aacd",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:09.107242+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  },
+  "vw_ProfitAndLossReport": {
+    "view_name": "vw_ProfitAndLossReport",
+    "sql_hash": "1dbe87c6e1372f4a9add75d208c003a4a68b6e9846d5a57ce3e3ec07d7411b6a",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:09.108108+00:00",
+    "line_count": 1,
+    "known_hazards": [
+      "Only converts USD currency \u2014 LKR and EUR treated at face value.",
+      "AirDebitNotes has no IsFinalized flag: all live air debit notes deducted.",
+      "No UserCountry filter inside view \u2014 returns all offices."
+    ]
+  },
+  "vw_ProfitAndLossReport_SriLanka": {
+    "view_name": "vw_ProfitAndLossReport_SriLanka",
+    "sql_hash": "68b222473199d1a0ad45dad9b141fb1ce70417d9d0ed0fdd1c73c2c55ea8c4c3",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:09.117737+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  },
+  "vw_ProfitAndLossReport_USA": {
+    "view_name": "vw_ProfitAndLossReport_USA",
+    "sql_hash": "3398a807aef0fee6267d9ddc164b304d26d41e257de510b69be5549cd29a3d34",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:09.126038+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  },
+  "vw_PurchaseAgeingOutstanding_India": {
+    "view_name": "vw_PurchaseAgeingOutstanding_India",
+    "sql_hash": "e8f9690c5f1307d82e0f4081824cd3c46364228ec2a3e14a22b6a4e03cd06010",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:09.137614+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  },
+  "vw_PurchaseAgeingOutstanding_UnitedStates": {
+    "view_name": "vw_PurchaseAgeingOutstanding_UnitedStates",
+    "sql_hash": "a341678965ab8bf8a796071fdd27a3ba49e74379095d8f1fc3d6a907b8f366cd",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:09.145486+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  },
+  "vw_PurchaseBillOutstandingIndividual_Chennai": {
+    "view_name": "vw_PurchaseBillOutstandingIndividual_Chennai",
+    "sql_hash": "1c0478bafd0b4887fc3bb95f15dcd2d498fb218bb3792282e1d0efab180b0cf1",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:09.156049+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  },
+  "vw_PurchaseBillOutstandingIndividual_India": {
+    "view_name": "vw_PurchaseBillOutstandingIndividual_India",
+    "sql_hash": "9ce9a33197887bd7951a3deb23bb0427c8f59648fdb568799cc40aad141fb9dd",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:09.165003+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  },
+  "vw_PurchaseBillOutstandingIndividual_Srilanka": {
+    "view_name": "vw_PurchaseBillOutstandingIndividual_Srilanka",
+    "sql_hash": "f098acef7c1efe97755e6e0d9c498bbc9e9da25085763102bc373b7e467ac0a6",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:09.175513+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  },
+  "vw_PurchaseBillOutstandingIndividual_USA": {
+    "view_name": "vw_PurchaseBillOutstandingIndividual_USA",
+    "sql_hash": "77ff11ff74c503c445517c9d1180a1a5f901e75a8d5422d60ef571704dbceabb",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:09.185846+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  },
+  "vw_PurchaseBillRegisterData": {
+    "view_name": "vw_PurchaseBillRegisterData",
+    "sql_hash": "fac48c1ec5ed60c57bfb1354897e1b88f4d5cee8dd3d477ac080918f963504b8",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:09.198356+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  },
+  "vw_PurchaseBillRegisterData_SriLanka_USA": {
+    "view_name": "vw_PurchaseBillRegisterData_SriLanka_USA",
+    "sql_hash": "367d58e55b7aeb6cf0d25c73fc5ea979b3b6c525bdc718f72f187c30950f5471",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:09.210399+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  },
+  "vw_PurchaseBillsBatchSummary": {
+    "view_name": "vw_PurchaseBillsBatchSummary",
+    "sql_hash": "4fa6556c0941015f3811d996f3df60add37e12404a73adbb66edc92d5473df28",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:09.221000+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  },
+  "VW_SailingReport": {
+    "view_name": "VW_SailingReport",
+    "sql_hash": "01043b4d74f34e04a9faf8ff02eb2672dda3d0d430cf6a119a1745196c146c0c",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:09.229440+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  },
+  "vw_SaleBillRegisterData": {
+    "view_name": "vw_SaleBillRegisterData",
+    "sql_hash": "b3246ea861a3bea5e7045e8827fbec46b08bfe94526b0c4904bc99fb066fcf41",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:09.242266+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  },
+  "vw_SaleBillRegisterData_SriLanka_USA": {
+    "view_name": "vw_SaleBillRegisterData_SriLanka_USA",
+    "sql_hash": "377bc1196fe25090faeed2d58210e0351c44138bf7597e39792e6e37c60df2f2",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:09.264134+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  },
+  "vw_SalesAgeingOutstanding_Chennai": {
+    "view_name": "vw_SalesAgeingOutstanding_Chennai",
+    "sql_hash": "3f4c19fb01715e5c52696f67b426f36fa4aa12baa1b7b7ad513255137349bfb0",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:09.277238+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  },
+  "vw_SalesAgeingOutstanding_India": {
+    "view_name": "vw_SalesAgeingOutstanding_India",
+    "sql_hash": "44dc18050f81a3e000a40dbbe366084a8815d9fad4e9e7562ef86711632ca260",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:09.288273+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  },
+  "vw_SalesAgeingOutstanding_srilanka": {
+    "view_name": "vw_SalesAgeingOutstanding_srilanka",
+    "sql_hash": "c524b3150080b096a5714a230edded5493052c3b074e6097a039f111fcbd929d",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:09.301759+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  },
+  "vw_SalesAgeingOutstanding_UnitedStates": {
+    "view_name": "vw_SalesAgeingOutstanding_UnitedStates",
+    "sql_hash": "bf61255d29ed4aa2fbe7b57235b03bf949a7d74d05c25bf131e0dcd7f696588e",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:09.311696+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  },
+  "vw_SalesBillOutstandingIndividual": {
+    "view_name": "vw_SalesBillOutstandingIndividual",
+    "sql_hash": "4dfd9de5e161cb63027d74fc6973596c9c9595fd912096fe8905b6e6c42e58dd",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:09.312980+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  },
+  "vw_SalesBillOutstandingIndividual_Chennai": {
+    "view_name": "vw_SalesBillOutstandingIndividual_Chennai",
+    "sql_hash": "d6e59251072e88b644617dfc63e9cf744c7f3f8f432bb21a47a4ee18dbfea1ba",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:09.323758+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  },
+  "vw_SalesBillOutstandingIndividual_Srilanka": {
+    "view_name": "vw_SalesBillOutstandingIndividual_Srilanka",
+    "sql_hash": "11d8815dd4daa1f9abc212d57360f57f1ccc110676b8c6f9d377f396bfd28dd4",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:09.333762+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  },
+  "vw_SalesBillOutstandingIndividual_UnitedStates": {
+    "view_name": "vw_SalesBillOutstandingIndividual_UnitedStates",
+    "sql_hash": "ca003742e59e3fb3c00c4cc4e9f72eac32e88e5de9a79290316b094a679838d9",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:09.346873+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  },
+  "vw_SalesReporting": {
+    "view_name": "vw_SalesReporting",
+    "sql_hash": "ff0525f7c50c043c854587196272492016fc504b09b5732b691a6264351a59cf",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:09.358727+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  },
+  "vw_SeaAirAllPaymnet": {
+    "view_name": "vw_SeaAirAllPaymnet",
+    "sql_hash": "7326d4be91c093cdebd5bfb6c3b6d31b1b4721fa9fc80acde1239f64dc651085",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:09.369896+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  },
+  "vw_ShipmentJobs_ImportExport": {
+    "view_name": "vw_ShipmentJobs_ImportExport",
+    "sql_hash": "3660c568662eac5e38e9a8b40d0fc531f2a014b572e08ae21aca66d4c109d6d1",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:09.370705+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  },
+  "VW_ShipperBLAccess_Temp": {
+    "view_name": "VW_ShipperBLAccess_Temp",
+    "sql_hash": "8bd6f817ba9bcec0ad643347db8cbe6e25537512e3c6b8f9847b4dc227cd1bc9",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:09.378988+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  },
+  "vw_WorksheetPurchase": {
+    "view_name": "vw_WorksheetPurchase",
+    "sql_hash": "0c6ce148554cb77946b56b6ea7a832d4df2183c5161df7e67eac8f947015dc2a",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:09.388875+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  },
+  "vw_WorksheetSell": {
+    "view_name": "vw_WorksheetSell",
+    "sql_hash": "9fdc277b87b9e9849c58c81ced97304fe1c8a776c841679ad94ee6c80249dde2",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:09.396836+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  },
+  "vw_WorksheetSummary": {
+    "view_name": "vw_WorksheetSummary",
+    "sql_hash": "6b086ffcb30729bebe659830633cc10be3ff96833527dc34a3e5eac13af7596a",
+    "source": "sql_file",
+    "recorded_at": "2026-12-08T11:38:09.406832+00:00",
+    "line_count": 1,
+    "known_hazards": []
+  }
+}

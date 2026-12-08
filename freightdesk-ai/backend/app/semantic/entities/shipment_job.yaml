@@ -1,0 +1,105 @@
+# ─── Semantic Entity: ShipmentJob ─────────────────────────────────────────────
+# Approval status: APPROVED
+# Source view: vw_ShipmentJobs_ImportExport, vw_DSRReport
+
+entity: ShipmentJob
+description: >
+  An operational shipment job. Types: Sea Export (Job_Booking),
+  Sea Import (ArrivalNotices linked to BK_MasterBookings or ImportJobs),
+  Air Export, Air Import (AirJobs).
+  A job is the operational unit where containers move, bills are raised,
+  and documents are managed.
+
+primary_view: vw_ShipmentJobs_ImportExport
+
+alternate_views:
+  dsr: vw_DSRReport  # Richer bill + container + destination detail for Sea
+
+identifiers:
+  - column: JobId
+    type: uniqueidentifier
+    description: Primary key (GUID).
+  - column: JobNo
+    type: nvarchar
+    description: >
+      Job number. SE=Sea Export, SI=Sea Import, AE=Air Export, AI=Air Import.
+      Not unique across all tables without UserCountry.
+  - column: BookingNo
+    type: nvarchar
+    description: Linked booking number (NULL for standalone import jobs).
+
+fields:
+  - column: JobType
+    description: "EXPORT or IMPORT"
+    user_label: Job Type
+  - column: ShipmentMode
+    description: "SEA or AIR"
+    user_label: Mode
+  - column: HBLNo
+    description: House Bill of Lading number
+    user_label: HBL Number
+  - column: MBLNo
+    description: Master Bill of Lading number
+    user_label: MBL Number
+  - column: ShipperName
+    description: Shipper name
+    user_label: Shipper
+  - column: ClientName
+    description: Client / bill-to party name
+    user_label: Client
+  - column: ConsigneeName
+    description: Consignee name (import jobs)
+    user_label: Consignee
+  - column: POL
+    description: Port of Loading
+    user_label: POL
+  - column: POD
+    description: Port of Discharge
+    user_label: POD
+  - column: ETD
+    description: Estimated Time of Departure
+    user_label: ETD
+  - column: ETA
+    description: Estimated Time of Arrival
+    user_label: ETA
+  - column: ShippingLine
+    description: Carrier / shipping line name
+    user_label: Carrier
+  - column: VesselVoy
+    description: Vessel and voyage reference
+    user_label: Vessel/Voyage
+  - column: IsJobClosed
+    description: Whether the job has been closed
+    user_label: Job Closed
+  - column: GrossWeight
+    description: Gross cargo weight
+    user_label: Gross Weight
+  - column: IGMNo
+    description: Import General Manifest number (import jobs only)
+    user_label: IGM Number
+  - column: DOIssueDate
+    description: Delivery Order issue date
+    user_label: DO Issue Date
+  - column: UserCountry
+    description: Office/country owning this job
+    user_label: Office
+
+access_control:
+  office_scoped: true
+  required_filter: UserCountry
+
+deletion_rules:
+  - view: vw_ShipmentJobs_ImportExport
+    filter: IsDeleted = 0
+    note: Applied inside the view on all branches.
+
+limitations:
+  - MBLNo is NULL in vw_ShipmentJobs_ImportExport for Sea Export rows.
+  - Air jobs have no IsJobClosed flag in this view.
+
+sample_questions:
+  - "Show all information related to job SE00456."
+  - "What is the container status for job SI00789?"
+  - "Which jobs have ETD this week?"
+  - "Show all open Sea Export jobs."
+  - "What is the IGM number for arrival notice SI00456?"

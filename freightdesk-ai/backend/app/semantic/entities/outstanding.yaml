@@ -1,0 +1,104 @@
+# ─── Semantic Entity: Outstanding ─────────────────────────────────────────────
+# Approval status: CANDIDATE
+# Source: vw_FLOutstanding, vw_AllOutstanding, vw_SalesBillOutstandingIndividual
+
+entity: Outstanding
+description: >
+  Outstanding receivables (amounts owed by customers) and
+  payables (amounts owed to vendors).
+  Three views cover this:
+    1. vw_FLOutstanding — sea freight, one row per booking+job, IsDuebill bills only
+    2. vw_AllOutstanding — sea + air combined
+    3. vw_SalesBillOutstandingIndividual — India only, one row per bill, most detailed
+
+primary_view: vw_FLOutstanding
+
+alternate_views:
+  all_modes: vw_AllOutstanding
+  india_detail: vw_SalesBillOutstandingIndividual
+  receipts: vw_CombinedReceiptListing
+
+identifiers:
+  - column: BookingNo
+    type: nvarchar
+    description: Booking reference for the outstanding record.
+  - column: Job_No
+    type: nvarchar
+    description: Job number.
+
+fields:
+  - column: Sell_Outstanding
+    description: >
+      Amount still owed by customer:
+      SellBill GrandTotal − CreditNotes − Receipts received
+    user_label: Sell Outstanding
+  - column: Buy_Outstanding
+    description: >
+      Amount still owed to vendor:
+      PurchaseBill GrandTotal − DebitNotes − Payments made
+    user_label: Buy Outstanding
+  - column: Outstanding_Balance
+    description: Sell_Outstanding − Buy_Outstanding
+    user_label: Net Outstanding
+  - column: Collection_Status
+    description: "No Sales / Outstanding / Fully Collected / Over Credited"
+    user_label: Collection Status
+  - column: Payment_Status
+    description: "No Purchase / Outstanding / Fully Paid / Over Paid"
+    user_label: Payment Status
+  - column: Days_Since_Booking
+    user_label: Days Since Booking
+  - column: Days_Since_Arrival
+    user_label: Days Since Arrival
+  - column: SellCurrency
+    user_label: Sell Currency
+  - column: BuyCurrency
+    user_label: Buy Currency
+
+financial_formula:
+  status: CANDIDATE
+  sell_outstanding_formula: >
+    Sell_Outstanding = SellBills.GrandTotal (IsDuebill=1, IsFinalized=1)
+                     − CreditNotes.GrandTotal (IsFinalized=1)
+                     − Recievables.ReceivedAmount (IsDeleted=0)
+  buy_outstanding_formula: >
+    Buy_Outstanding = PurchaseBills.GrandTotal (IsDuebill=1, IsFinalized=1)
+                    − DebitNotes.GrandTotal (IsFinalized=1)
+                    − Payables.ReceivedAmount (IsDeleted=0)
+  important_exclusions:
+    - "Proforma / draft bills (IsDuebill=0) are excluded"
+    - "Nullified bills are excluded"
+    - "Unfinalized credit/debit notes are excluded"
+    - "Opening balances handled separately (India only, via M_PartyOpeningBalances)"
+  currency_note: >
+    Currency conversion is NOT applied. BuyCurrency and SellCurrency may differ.
+    Never sum across different currencies.
+  status_note: >
+    Business owner has described outstanding as 'sales bills for which receipts
+    have not been received' but this does not cover partial payments, credit note
+    adjustments, or opening balances. Formula is CANDIDATE until validated.
+
+access_control:
+  office_scoped: true
+  required_filter: UserCountry
+
+limitations:
+  - >
+    vw_FLOutstanding only covers sea freight (not air).
+    Use vw_AllOutstanding for combined sea+air outstanding.
+  - >
+    vw_SalesBillOutstandingIndividual is India-scoped only.
+    Chennai, Sri Lanka, and USA have separate regional variants.
+  - >
+    Outstanding figures use GETDATE() — results depend on the DB snapshot age.
+    Every response must disclose the snapshot timestamp.
+  - >
+    Share split (Our_Share / Agent_Share) uses CCL/BL = 60/40, others = 50/50.
+    This is a hard-coded business rule in the view — may not reflect all agreements.
+
+sample_questions:
+  - "Which customers have outstanding payments?"
+  - "What is the outstanding balance for booking BK001234?"
+  - "Show all fully collected bookings for this month."
+  - "What are the pending payables for vendors?"
+  - "Show outstanding receivables for India this month."

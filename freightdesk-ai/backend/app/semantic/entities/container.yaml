@@ -1,0 +1,78 @@
+# ─── Semantic Entity: Container ───────────────────────────────────────────────
+# Approval status: APPROVED
+# Source: BK_CargoContainerRecords accessed via vw_DSRReport, VW_BookingSummary
+
+entity: Container
+description: >
+  A cargo container record linked to a booking.
+  Tracks container number, type (20GP, 40HC, etc.), seal number,
+  and key operational dates (gate-in, pickup, loading, empty return).
+  One booking can have many containers.
+
+primary_view: vw_DSRReport
+
+alternate_views:
+  booking_summary: VW_BookingSummary
+  booking_detail: VW_BK_BookingETADetails
+
+identifiers:
+  - column: ContainerNumbers
+    type: nvarchar
+    description: >
+      Pipe-separated list of container numbers for the booking.
+      In vw_DSRReport this is a STRING_AGG of all containers.
+  - column: BookingNo
+    type: nvarchar
+    description: Booking that owns this container.
+
+fields:
+  - column: ContainerNumbers
+    user_label: Container Numbers
+  - column: ContainerCount
+    description: Count of containers on this booking
+    user_label: Container Count
+  - column: ContainerTypes
+    description: Distinct container types (pipe-separated)
+    user_label: Container Types
+  - column: SealNumbers
+    description: Seal numbers (pipe-separated)
+    user_label: Seal Numbers
+  - column: GateInDate
+    description: Date container gated in at port
+    user_label: Gate-In Date
+  - column: PickupDate
+    description: Date container picked up from shipper
+    user_label: Pickup Date
+  - column: LoadingDate
+    description: Date container loaded onto vessel
+    user_label: Loading Date
+  - column: BookingNo
+    user_label: Booking Number
+  - column: JobNo
+    user_label: Job Number
+  - column: UserCountry
+    user_label: Office
+
+access_control:
+  office_scoped: true
+  required_filter: UserCountry
+
+deletion_rules:
+  - view: vw_DSRReport
+    filter: "IsNullified = 0 (outer query)"
+    note: Container data is in subqueries within vw_DSRReport — always filter the outer bill row.
+
+limitations:
+  - >
+    Container data in vw_DSRReport is aggregated per booking via STRING_AGG.
+    Individual container-level filtering (e.g. show only 40HC containers) is not
+    supported through the view — requires direct BK_CargoContainerRecords access
+    which needs DB profiling first.
+  - >
+    Container count in VW_BookingSummary reflects active containers only (IsDeleted=0).
+
+sample_questions:
+  - "What containers are associated with booking BK001234?"
+  - "Show the container number and seal for job SE00456."
+  - "How many containers does this booking have?"
+  - "What is the gate-in date for this shipment?"

@@ -1,0 +1,85 @@
+# ─── Semantic Entity: PurchaseBill ────────────────────────────────────────────
+# Approval status: CANDIDATE (financial formula awaiting business owner validation)
+# Source: PurchaseBills / AirPurchaseBills via vw_FLOutstanding, vw_ProfitAndLossReport
+
+entity: PurchaseBill
+description: >
+  A purchase invoice from a vendor for a shipment job.
+  Covers Sea (PurchaseBills) and Air (AirPurchaseBills).
+  Bill types: Proforma (IsPerforma=1 in PurchaseBills) and Finalized (IsFinalized=1).
+  Debit notes reduce the payable amount.
+
+primary_view: vw_FLOutstanding
+
+alternate_views:
+  profit_loss: vw_ProfitAndLossReport
+  daily: vw_DailyReport
+
+identifiers:
+  - column: BuyBillNumber
+    type: nvarchar
+    description: Purchase bill number (in outstanding views)
+  - column: BookingNo
+    type: nvarchar
+    description: Linked booking number.
+
+fields:
+  - column: BuyBillNumber
+    user_label: Purchase Bill Number
+  - column: Buy_Amount
+    description: Base purchase amount before GST (TotalBuyRate in PurchaseBills)
+    user_label: Purchase Amount
+  - column: FL_Total_Buy_Rate
+    description: Final payable including GST (GrandTotal in PurchaseBills)
+    user_label: Total Purchase (incl. GST)
+  - column: Buy_Outstanding
+    description: "FL_Total_Buy_Rate − Debit Notes − Payments made"
+    user_label: Purchase Outstanding
+  - column: BuyCurrency
+    user_label: Currency
+  - column: Payment_Status
+    description: "No Purchase / Outstanding / Fully Paid / Over Paid"
+    user_label: Payment Status
+  - column: Buy_Items_Count
+    user_label: Bill Line Count
+  - column: BookingNo
+    user_label: Booking Number
+
+financial_formula:
+  status: CANDIDATE
+  note: >
+    vw_FLOutstanding formula:
+      Buy_Outstanding = FL_Total_Buy_Rate (GrandTotal)
+                      − Debit_Note_Amount (finalized)
+                      − Payables.ReceivedAmount
+    This formula only covers IsDuebill=1 bills.
+    Proforma bills (IsDuebill=0 or IsPerforma=1) are excluded.
+    Formula is CANDIDATE — awaiting business owner sign-off.
+
+access_control:
+  office_scoped: true
+  required_filter: UserCountry
+
+deletion_rules:
+  - view: vw_FLOutstanding
+    filter: "PurchaseBills.IsDeleted = 0 AND IsFinalized = 1 AND IsDuebill = 1"
+    note: vw_FLOutstanding only includes finalized IsDuebill=1 bills.
+
+currency_rules:
+  - note: >
+      BuyCurrency must be checked before summing. Do not add INR and USD rows.
+      vw_FLOutstanding does not perform currency conversion.
+
+limitations:
+  - >
+    vw_FLOutstanding only covers sea freight purchase bills (PurchaseBills table).
+    Air purchase bills (AirPurchaseBills) are covered in vw_AirOutstanding.
+  - >
+    Direct per-bill detail is not available in vw_FLOutstanding — it aggregates
+    by BookingId+JobNo. Use vw_DailyReport for individual bill detail.
+
+sample_questions:
+  - "Show purchase costs for job SE00456."
+  - "What is the total purchase amount for this booking?"
+  - "Which vendor bills are still unpaid?"
+  - "Show all purchase bills for this month."

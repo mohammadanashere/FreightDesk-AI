@@ -1,0 +1,90 @@
+# ─── Semantic Entity: SalesBill ───────────────────────────────────────────────
+# Approval status: CANDIDATE (financial formula awaiting business owner validation)
+# Source view: vw_AllSaleBills, vw_DSRReport
+
+entity: SalesBill
+description: >
+  A sales invoice raised against a customer for a shipment job.
+  Covers Sea (SellBills) and Air (AirSaleBills) bills unified via vw_AllSaleBills.
+  Bill types: Proforma (IsDuebill=1) and Finalized (IsFinalized=1).
+  Nullified bills (IsNullified=1) are cancelled and must always be excluded.
+
+primary_view: vw_AllSaleBills
+
+alternate_views:
+  dsr: vw_DSRReport       # Sea bills with more context and date bucketing
+  receipts: vw_CombinedReceiptListing
+
+identifiers:
+  - column: Id
+    type: uniqueidentifier
+    description: Primary key (GUID).
+  - column: BillNo
+    type: nvarchar
+    description: >
+      Bill number. ClientBillNo is the customer-visible number;
+      BillNo is the internal system number.
+  - column: JobNo
+    type: nvarchar
+    description: Linked job number.
+
+fields:
+  - column: BillNo
+    user_label: Bill Number
+  - column: ClientBillNo
+    user_label: Customer Bill Number
+  - column: BillDate
+    user_label: Bill Date
+  - column: PartyName
+    user_label: Customer
+  - column: GrandTotal
+    user_label: Total Amount
+  - column: GlobalCurrency
+    user_label: Currency
+  - column: IsFinalized
+    user_label: Finalized
+  - column: IsNullified
+    user_label: Cancelled
+  - column: JobNo
+    user_label: Job Number
+  - column: BookingNo
+    user_label: Booking Number
+  - column: UserCountry
+    user_label: Office
+  - column: BillSource
+    description: "'Sea' or 'Air'"
+    user_label: Bill Type
+
+financial_formula:
+  status: CANDIDATE
+  note: >
+    PENDING business owner approval of:
+    1. Whether Proforma bills are included in total sales.
+    2. How credit notes are deducted.
+    3. Currency conversion rules for multi-currency totals.
+    Until approved, financial aggregates from this entity must be
+    labelled as CANDIDATE and explained to the user.
+
+access_control:
+  office_scoped: true
+  required_filter: UserCountry
+
+deletion_rules:
+  - view: vw_AllSaleBills
+    filter: "IsDeleted = 0 AND ISNULL(IsNullified, 0) = 0"
+    note: >
+      CRITICAL: vw_AllSaleBills does NOT filter deleted or nullified records.
+      These filters MUST be applied on every outer query.
+
+currency_rules:
+  - note: >
+      GlobalCurrency field contains the bill currency.
+      A blank or NULL GlobalCurrency means local currency for that office.
+      NEVER sum amounts across different currencies without conversion.
+      Conversion rules are UNCONFIRMED — do not auto-convert.
+
+sample_questions:
+  - "Show all sales bills for customer ABC Logistics."
+  - "What are the total sales for this month?"
+  - "Which bills are still not finalized?"
+  - "Show all Proforma bills for booking BK001234."

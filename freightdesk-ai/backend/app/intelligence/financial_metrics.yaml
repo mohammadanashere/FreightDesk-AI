@@ -1,0 +1,195 @@
+# ─── FreightDesk AI — Financial Metrics Registry ─────────────────────────────
+#
+# Every financial metric that FreightDesk AI might compute or display
+# must have an entry here before it can be used in a response.
+#
+# Approval status:
+#   APPROVED    — Business owner has validated the formula and result
+#   CANDIDATE   — Formula derived from view SQL, not yet validated by owner
+#   UNCONFIRMED — Mentioned in requirements but no formula defined yet
+#   BLOCKED     — Must NOT be computed until approval received
+#
+# When a query plan requests a metric with status CANDIDATE or lower,
+# the response must include a prominent caveat.
+# BLOCKED metrics must refuse to answer entirely.
+# ──────────────────────────────────────────────────────────────────────────────
+
+schema_version: "1.0"
+last_updated: "2024-12-08"
+
+metrics:
+
+  # ════════════════════════════════════════════════════════════════════════════
+  # REVENUE METRICS
+  # ════════════════════════════════════════════════════════════════════════════
+
+  - id: M001
+    name: gross_sale_amount
+    display_name: "Total Sales (Gross)"
+    status: CANDIDATE
+    description: >
+      Sum of GrandTotal on finalized, non-nullified sell bills.
+      Does not deduct credit notes.
+    formula: >
+      SUM(SellBills.GrandTotal)
+      WHERE IsFinalized = 1 AND IsDeleted = 0 AND IsNullified = 0
+    source_view: vw_AllSaleBills
+    currency_note: >
+      Sum only within a single currency (GlobalCurrency).
+      Blank GlobalCurrency = local currency for the user's office.
+    includes_draft: false
+    includes_nullified: false
+    includes_credit_notes: false
+    caveats:
+      - "Does not deduct credit notes — use net_sale_amount for net revenue."
+      - "Currency must be homogeneous — do not mix INR and USD."
+      - "Formula is CANDIDATE — not validated by business owner."
+
+  - id: M002
+    name: net_sale_amount
+    display_name: "Net Sales (after Credit Notes)"
+    status: CANDIDATE
+    description: >
+      Gross sales minus finalized credit notes.
+      Business owner described revenue as 'net sales after credits'.
+    formula: >
+      SUM(SellBills.GrandTotal) − SUM(CreditNotes.GrandTotal WHERE IsFinalized=1)
+    source_view: vw_ProfitAndLossReport
+    currency_note: >
+      vw_ProfitAndLossReport converts USD only. LKR and EUR at face value.
+      Do not use this metric for cross-office comparisons without explicit conversion.
+    includes_draft: false
+    caveats:
+      - "P&L view converts USD but not LKR or EUR — cross-currency comparison is unreliable."
+      - "Formula is CANDIDATE — business owner approval required."
+
+  - id: M003
+    name: monthly_sales
+    display_name: "Monthly Sales Total"
+    status: CANDIDATE
+    description: >
+      Net sales grouped by calendar month using BillDate.
+    formula: >
+      SUM(GrandTotal) GROUP BY FORMAT(BillDate, 'yyyy-MM')
+      WHERE IsFinalized = 1 AND IsDeleted = 0 AND IsNullified = 0
+    source_view: vw_DSRReport
+    date_column: BillDate
+    currency_note: "Filter to a single UserCountry and currency before summing."
+    caveats:
+      - "Uses BillDate, not finalization date. Confirm with business owner."
+      - "vw_DSRReport is sea-only — does not include air bills."
+      - "Formula is CANDIDATE."
+
+  # ════════════════════════════════════════════════════════════════════════════
+  # OUTSTANDING / RECEIVABLES METRICS
+  # ════════════════════════════════════════════════════════════════════════════
+
+  - id: M004
+    name: sell_outstanding
+    display_name: "Sales Outstanding"
+    status: CANDIDATE
+    description: >
+      Amount still owed by the customer for a booking.
+      vw_FLOutstanding formula.
+    formula: >
+      SellBills.GrandTotal (IsDuebill=1, IsFinalized=1)
+      − CreditNotes.GrandTotal (IsFinalized=1)
+      − Recievables.ReceivedAmount (IsDeleted=0)
+    source_view: vw_FLOutstanding
+    source_column: Sell_Outstanding
+    currency_note: "Sell currency in SellCurrency column — do not sum mixed currencies."
+    caveats:
+      - "Only IsDuebill=1 bills are included — Proforma bills excluded."
+      - "India opening balances (M_PartyOpeningBalances) only included in vw_SalesBillOutstandingIndividual."
+      - "Formula is CANDIDATE."
+
+  - id: M005
+    name: buy_outstanding
+    display_name: "Purchase Outstanding"
+    status: CANDIDATE
+    description: Amount still owed to the vendor for a booking.
+    formula: >
+      PurchaseBills.GrandTotal (IsDuebill=1, IsFinalized=1)
+      − DebitNotes.GrandTotal (IsFinalized=1)
+      − Payables.ReceivedAmount (IsDeleted=0)
+    source_view: vw_FLOutstanding
+    source_column: Buy_Outstanding
+    currency_note: "Buy currency in BuyCurrency column."
+    caveats:
+      - "Formula is CANDIDATE."
+
+  - id: M006
+    name: net_outstanding_balance
+    display_name: "Net Outstanding Balance"
+    status: CANDIDATE
+    description: Sell_Outstanding − Buy_Outstanding per booking.
+    formula: Sell_Outstanding − Buy_Outstanding
+    source_view: vw_FLOutstanding
+    source_column: Outstanding_Balance
+    caveats:
+      - "Only meaningful when Sell and Buy are in the same currency."
+      - "Formula is CANDIDATE."
+
+  # ════════════════════════════════════════════════════════════════════════════
+  # PROFIT METRICS
+  # ════════════════════════════════════════════════════════════════════════════
+
+  - id: M007
+    name: gross_profit_per_job
+    display_name: "Gross Profit per Job"
+    status: CANDIDATE
+    description: >
+      Per-job profit from vw_ProfitAndLossReport.
+      Business owner definition: finalized sales + finalized debit notes
+      − finalized purchases − finalized credit notes.
+    formula: >
+      (SellBills.GrandTotal − CreditNotes.GrandTotal) [all finalized]
+      − (PurchaseBills.GrandTotal − DebitNotes.GrandTotal) [all finalized]
+    source_view: vw_ProfitAndLossReport
+    source_column: Gross_Profit
+    currency_note: >
+      vw_ProfitAndLossReport converts USD only.
+      Do not use for LKR or EUR jobs without explicit conversion.
+    caveats:
+      - "USD-only currency conversion — LKR and EUR at face value."
+      - "AirDebitNotes has no IsFinalized flag — all live air debit notes deducted."
+      - "Formula is CANDIDATE."
+
+  - id: M008
+    name: profit_margin_percent
+    display_name: "Profit Margin %"
+    status: CANDIDATE
+    description: "(Gross Profit / Sale Amount) × 100"
+    formula: "(Sale_Amount − Purchase_Amount) / Sale_Amount × 100"
+    source_view: vw_ProfitAndLossReport
+    source_column: Profit_Margin_Percent
+    caveats:
+      - "Returns 0 when sale amount is 0 (no division by zero)."
+      - "Formula is CANDIDATE."
+
+  # ════════════════════════════════════════════════════════════════════════════
+  # UNCONFIRMED — do not compute until defined
+  # ════════════════════════════════════════════════════════════════════════════
+
+  - id: M009
+    name: overdue_amount
+    display_name: "Overdue Amount"
+    status: UNCONFIRMED
+    description: >
+      Outstanding amount that is past its due date.
+    formula: NOT DEFINED
+    caveats:
+      - "Business owner has not defined the overdue threshold (days after due date)."
+      - "CreditPeriod field exists on M_Parties but its application is not approved."
+      - "Cannot compute until business owner approves the overdue definition."
+
+  - id: M010
+    name: total_revenue_ytd
+    display_name: "Year-to-Date Revenue"
+    status: UNCONFIRMED
+    description: Net sales for the current financial year.
+    formula: NOT DEFINED
+    caveats:
+      - "Financial year definition varies by office (India April-March, US Jan-Dec)."
+      - "vw_DSRReport has FinancialYear column using April start — verify for all offices."
+      - "Cannot compute until financial year rule is confirmed per office."

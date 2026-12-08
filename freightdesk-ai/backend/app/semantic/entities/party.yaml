@@ -1,0 +1,71 @@
+# ─── Semantic Entity: Party ───────────────────────────────────────────────────
+# Approval status: APPROVED (for read operations via views)
+# Source: M_Parties accessed via all major views
+
+entity: Party
+description: >
+  A business party in the ERP — customer, vendor, shipper, consignee,
+  overseas agent, or any other trading partner.
+  Stored in M_Parties master table.
+  Accessed via views that embed party names (ShipperName, ClientName, PartyName, etc.)
+  Direct M_Parties table queries are not permitted — use view-embedded party data.
+
+primary_view: vw_DSRReport
+
+alternate_views:
+  booking: VW_BookingSummaryView
+  outstanding: vw_FLOutstanding
+  receipt: vw_CombinedReceiptListing
+
+identifiers:
+  - column: PartyId
+    type: uniqueidentifier
+    description: GUID primary key (in views that expose it)
+  - column: PartyName
+    type: nvarchar
+    description: >
+      Party display name. Use LIKE search for partial matches.
+      Available in vw_DSRReport, vw_AllSaleBills, vw_FLOutstanding.
+
+fields:
+  - column: PartyName
+    user_label: Customer / Vendor Name
+  - column: PartyBranchName
+    description: Branch or division name
+    user_label: Branch
+  - column: GstNo
+    description: GST registration number (India)
+    user_label: GST Number
+  - column: ShipperName
+    description: Shipper party name (in booking views)
+    user_label: Shipper
+  - column: ClientName
+    description: Client / bill-to party name (in booking views)
+    user_label: Client
+  - column: ConsigneeName
+    description: Consignee name (in HBL / arrival views)
+    user_label: Consignee
+  - column: OverseasAgentName
+    description: Overseas agent name (in booking views)
+    user_label: Overseas Agent
+
+access_control:
+  office_scoped: true
+  required_filter: UserCountry
+  note: >
+    Party data is embedded in operational views and already scoped by UserCountry.
+    Never query M_Parties directly — it contains all parties across all offices.
+
+limitations:
+  - >
+    Party search must use LIKE on PartyName — there is no dedicated party search view.
+    For exact lookups use PartyId (GUID) where available.
+  - >
+    PartyType field (Customer/Vendor/Overseas Agent/etc.) is in M_Parties but not
+    consistently exposed in all views. Use IsOverseas flag in outstanding views.
+
+sample_questions:
+  - "Show all bookings for customer ABC Logistics."
+  - "Which customers have outstanding payments?"
+  - "What is the GST number for this customer?"
+  - "Show the top 10 customers by sales this month."

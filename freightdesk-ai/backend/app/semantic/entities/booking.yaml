@@ -1,0 +1,127 @@
+# ─── Semantic Entity: Booking ──────────────────────────────────────────────────
+# Approval status: APPROVED
+# Source view: VW_BookingSummaryView, VW_BookingSummary, VW_BK_BookingETADetails
+# Last reviewed: Phase 0 audit (view SQL inspected)
+
+entity: Booking
+description: >
+  A master booking record representing a freight shipment order.
+  Can be Sea Export, Sea Import, or Air (export/import).
+  Every booking may have zero or more jobs, one HBL, one MBL,
+  and associated arrival notices.
+
+# Primary view for this entity
+primary_view: VW_BookingSummaryView
+
+# Alternate views for specific sub-queries
+alternate_views:
+  summary: VW_BookingSummary           # Lightweight — no financial data
+  eta_detail: VW_BK_BookingETADetails  # ETA urgency and full routing detail
+  jobs: vw_ShipmentJobs_ImportExport   # Unified job listing
+
+# Key identifiers
+identifiers:
+  - column: BookingId
+    type: uniqueidentifier
+    description: Primary key (GUID). Most reliable identifier.
+  - column: BookingNo
+    type: nvarchar
+    description: >
+      Human-readable booking number (e.g. BK001234).
+      Preferred for user-facing queries. Not guaranteed globally unique
+      across offices — always combine with UserCountry filter.
+  - column: JobNo
+    type: nvarchar
+    description: >
+      Job number. Format prefix indicates type:
+      SE = Sea Export, SI = Sea Import, AE = Air Export, AI = Air Import.
+      Not unique across all 401 tables — use in combination with UserCountry.
+
+# Key user-facing fields
+fields:
+  - column: BookingStatus
+    description: Current status (e.g. Confirmed, Shipped, Completed)
+    user_label: Booking Status
+  - column: BookingDate
+    description: Date the booking was created
+    user_label: Booking Date
+  - column: ETD
+    description: Estimated Time of Departure
+    user_label: ETD
+  - column: ETA
+    description: Estimated Time of Arrival
+    user_label: ETA
+  - column: POL
+    description: Port of Loading (name)
+    user_label: Port of Loading
+  - column: POD
+    description: Port of Discharge (name)
+    user_label: Port of Discharge
+  - column: FPD
+    description: Final Place of Delivery
+    user_label: Final Destination
+  - column: ShippingLine
+    description: Shipping line or carrier name
+    user_label: Shipping Line
+  - column: VesselVoy
+    description: Vessel name and voyage number concatenated
+    user_label: Vessel / Voyage
+  - column: ShipperName
+    description: Name of the shipper party
+    user_label: Shipper
+  - column: ClientName
+    description: Name of the client (bill-to party)
+    user_label: Client
+  - column: HBLNo
+    description: House Bill of Lading number
+    user_label: HBL Number
+  - column: MBLNo
+    description: Master Bill of Lading number
+    user_label: MBL Number
+  - column: JobNo
+    description: Associated export/import job number
+    user_label: Job Number
+  - column: ContainerCount
+    description: Number of containers linked to this booking
+    user_label: Container Count
+  - column: UserCountry
+    description: Office/country that owns this record
+    user_label: Office
+
+# Access control requirements
+access_control:
+  office_scoped: true
+  required_filter: UserCountry
+  note: >
+    Every query against booking data MUST include a UserCountry filter
+    matching the authenticated user's authorized offices.
+    Never query cross-office without explicit management-level permission.
+
+# Deletion / nullification rules
+deletion_rules:
+  - view: VW_BookingSummaryView
+    filter: IsDeleted = 0
+    note: Applied inside the view. Confirm with outer WHERE IsDeleted=0 as safety check.
+  - view: VW_BookingSummary
+    filter: IsDeleted = 0
+    note: Applied inside the view.
+
+# Known limitations
+limitations:
+  - >
+    VW_BookingSummaryView returns multiple rows per booking (one per RecordType:
+    Export, Import, ArrivalNotice). Filter by RecordType if you need a specific view.
+  - >
+    MBLNo is NULL for Sea Export rows in vw_ShipmentJobs_ImportExport.
+    Use VW_BookingSummaryView for MBL data on export bookings.
+  - >
+    Air jobs use AirJobNo as BookingNo — there is no separate booking record for air.
+
+# Sample questions this entity answers
+sample_questions:
+  - "What is the current status of booking BK001234?"
+  - "Show all information related to job SE00456."
+  - "What are the HBL and MBL numbers for this booking?"
+  - "Which shipments have ETD this week?"
+  - "Show me all bookings for customer ABC Logistics."
+  - "What vessel is booking BK001234 on?"

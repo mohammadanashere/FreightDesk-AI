@@ -1,0 +1,568 @@
+# ─── FreightDesk AI — Verified Relationship Registry ─────────────────────────
+#
+# Every relationship used by the query engine must have an entry here.
+#
+# Evidence levels:
+#   VIEW_JOIN     — join appears explicitly in an inspected view SQL definition
+#   VIEW_COLUMN   — column present in a view output but join not inspected
+#   CANDIDATE     — name/type match from schema scan; not yet join-verified
+#   REJECTED      — tested and found unreliable
+#   DB_VERIFIED   — profiled against live data (null rate, orphan rate confirmed)
+#
+# A relationship must reach VIEW_JOIN or DB_VERIFIED before the query compiler
+# may use it in a JOIN. CANDIDATE relationships are documented but blocked.
+#
+# Join condition notation: source_table.column → target_table.column
+# ──────────────────────────────────────────────────────────────────────────────
+
+schema_version: "1.0"
+last_updated: "2024-12-08"
+evidence_basis: "58 view SQL definitions inspected (Phase 0 audit)"
+
+relationships:
+
+  # ══════════════════════════════════════════════════════════════════════════
+  # BOOKING CORE CLUSTER
+  # ══════════════════════════════════════════════════════════════════════════
+
+  - id: R001
+    name: job_booking_to_master_booking
+    source_table: Job_Booking
+    source_column: BookingId
+    target_table: BK_MasterBookings
+    target_column: Id
+    cardinality: many_to_one
+    evidence: VIEW_JOIN
+    evidence_sources:
+      - view: vw_ShipmentJobs_ImportExport
+        join_sql: "INNER JOIN Job_Booking jb ON jb.BookingId = bk.Id AND jb.IsDeleted = 0"
+      - view: VW_BookingSummaryView
+        join_sql: "LEFT JOIN Job_Booking j ON j.BookingId = b.Id AND j.IsDeleted = 0"
+      - view: vw_ProfitAndLossReport
+        join_sql: "INNER JOIN Job_Booking j ON j.BookingId = b.Id AND j.IsDeleted = 0"
+      - view: vw_DSRReport
+        join_sql: "LEFT JOIN Job_Booking j ON j.Id = sb.JobId"
+    soft_delete_filter: "Job_Booking.IsDeleted = 0"
+    nullability: source_column_nullable=false
+    business_meaning: >
+      A booking becomes an operational export job when Job_Booking is created.
+      One booking typically has one job, but duplicates exist (IsDuplicated flag).
+    validation_status: VIEW_JOIN
+    blocked_for_raw_joins: false
+    notes: >
+      VW_BookingSummary uses ROW_NUMBER() to get the most recent job per booking
+      because multiple jobs per booking exist. Never assume one-to-one.
+
+  - id: R002
+    name: arrival_notice_to_master_booking
+    source_table: ArrivalNotices
+    source_column: BookingId
+    target_table: BK_MasterBookings
+    target_column: Id
+    cardinality: many_to_one
+    nullable: true
+    evidence: VIEW_JOIN
+    evidence_sources:
+      - view: vw_ShipmentJobs_ImportExport
+        join_sql: "INNER JOIN ArrivalNotices an ON an.BookingId = bk.Id AND an.IsDeleted = 0"
+      - view: VW_BookingSummaryView
+        join_sql: "LEFT JOIN ArrivalNotices an ON an.BookingId = b.Id AND an.IsDeleted = 0"
+    soft_delete_filter: "ArrivalNotices.IsDeleted = 0"
+    business_meaning: >
+      An import booking generates one or more ArrivalNotices (DO processing).
+      BookingId IS NULL for standalone imports that originate from ImportJobs.
+    validation_status: VIEW_JOIN
+    blocked_for_raw_joins: false
+    notes: >
+      vw_ShipmentJobs_ImportExport has a third UNION branch for
+      ArrivalNotices WHERE BookingId IS NULL AND ImpJobId IS NOT NULL.
+      Always check both paths when querying import arrivals.
+
+  - id: R003
+    name: arrival_notice_to_import_job
+    source_table: ArrivalNotices
+    source_column: ImpJobId
+    target_table: ImportJobs
+    target_column: Id
+    cardinality: many_to_one
+    nullable: true
+    evidence: VIEW_JOIN
+    evidence_sources:
+      - view: vw_ShipmentJobs_ImportExport
+        join_sql: "INNER JOIN ImportJobs ij ON ij.Id = an.ImpJobId AND ij.IsDeleted = 0"
+    soft_delete_filter: "ImportJobs.IsDeleted = 0"
+    business_meaning: >
+      Some import arrivals link to an ImportJob rather than a BK_MasterBookings.
+      This covers company-only imports that bypass the booking workflow.
+    validation_status: VIEW_JOIN
+    blocked_for_raw_joins: false
+
+  - id: R004
+    name: hbl_to_master_booking
+    source_table: ME_HouseBillOfLading
+    source_column: BookingId
+    target_table: BK_MasterBookings
+    target_column: Id
+    cardinality: many_to_one
+    evidence: VIEW_JOIN
+    evidence_sources:
+      - view: VW_BookingSummaryView
+        join_sql: "LEFT JOIN ME_HouseBillOfLading hbl ON hbl.BookingId = b.Id AND hbl.IsDeleted = 0"
+      - view: vw_DSRReport
+        join_sql: "LEFT JOIN ME_HouseBillOfLading h ON h.BookingId = sb.BookingId"
+      - view: VW_BookingSummary
+        join_sql: "ROW_NUMBER() OVER (PARTITION BY BookingId ORDER BY CreatedAt DESC)"
+    soft_delete_filter: "ME_HouseBillOfLading.IsDeleted = 0"
+    business_meaning: >
+      House BL is linked to a booking. Multiple HBLs per booking possible (consolidations).
+      VW_BookingSummary takes only the most recent via ROW_NUMBER().
+    validation_status: VIEW_JOIN
+    blocked_for_raw_joins: false
+    notes: >
+      vw_DSRReport joins HBL by BookingId without deduplication and relies on
+      ROW_NUMBER() PARTITION BY sb.Id to pick one row. Direct HBL joins
+      without ROW_NUMBER() will multiply rows — always deduplicate.
+
+  - id: R005
+    name: mbl_to_master_booking
+    source_table: ME_MasterMBL
+    source_column: BookingId
+    target_table: BK_MasterBookings
+    target_column: Id
+    cardinality: many_to_one
+    evidence: VIEW_JOIN
+    evidence_sources:
+      - view: VW_BookingSummaryView
+        join_sql: "LEFT JOIN ME_MasterMBL mbl ON mbl.BookingId = b.Id AND mbl.IsDeleted = 0"
+      - view: vw_FLOutstanding
+        join_sql: "LEFT JOIN MBL_Single mbl ON mbl.BookingId = base.BookingId"
+    soft_delete_filter: "ME_MasterMBL.IsDeleted = 0"
+    business_meaning: Master BL links to booking for the carrier-issued bill.
+    validation_status: VIEW_JOIN
+    blocked_for_raw_joins: false
+
+  - id: R006
+    name: container_records_to_master_booking
+    source_table: BK_CargoContainerRecords
+    source_column: BookingId
+    target_table: BK_MasterBookings
+    target_column: Id
+    cardinality: many_to_one
+    evidence: VIEW_JOIN
+    evidence_sources:
+      - view: vw_DSRReport
+        join_sql: "FROM dbo.BK_CargoContainerRecords c WHERE c.BookingId = sb.BookingId"
+      - view: vw_FLOutstanding
+        join_sql: "ContainerList AS (SELECT cr.BookingId ... FROM BK_CargoContainerRecords cr WHERE cr.IsDeleted = 0 GROUP BY cr.BookingId)"
+      - view: VW_BookingSummary
+        join_sql: "COUNT(*) AS ContainerCount FROM BK_CargoContainerRecords WHERE IsDeleted = 0 GROUP BY BookingId"
+    soft_delete_filter: "BK_CargoContainerRecords.IsDeleted = 0"
+    business_meaning: >
+      Each container stuffed for a booking. One booking has zero or many containers.
+    validation_status: VIEW_JOIN
+    blocked_for_raw_joins: false
+
+  # ══════════════════════════════════════════════════════════════════════════
+  # FINANCIAL CLUSTER — SELL SIDE
+  # ══════════════════════════════════════════════════════════════════════════
+
+  - id: R007
+    name: sell_bills_to_party
+    source_table: SellBills
+    source_column: PartyId
+    target_table: M_Parties
+    target_column: Id
+    cardinality: many_to_one
+    evidence: VIEW_JOIN
+    evidence_sources:
+      - view: vw_SalesBillOutstandingIndividual
+        join_sql: "LEFT JOIN dbo.M_Parties p ON p.Id = b.PartyId AND p.IsDeleted = 0"
+      - view: vw_DSRReport
+        join_sql: "LEFT JOIN dbo.M_Parties p ON p.Id = sb.PartyId"
+    soft_delete_filter: "M_Parties.IsDeleted = 0"
+    business_meaning: The customer billed on a sale invoice.
+    validation_status: VIEW_JOIN
+    blocked_for_raw_joins: false
+
+  - id: R008
+    name: sell_bills_to_master_booking
+    source_table: SellBills
+    source_column: BookingId
+    target_table: BK_MasterBookings
+    target_column: Id
+    cardinality: many_to_one
+    nullable: true
+    evidence: VIEW_JOIN
+    evidence_sources:
+      - view: vw_DSRReport
+        join_sql: "LEFT JOIN dbo.BK_MasterBookings b ON b.Id = sb.BookingId"
+      - view: vw_ProfitAndLossReport
+        join_sql: "GROUP BY JobId (SalesBillAgg_Export)"
+      - view: vw_FLOutstanding
+        join_sql: "WHERE sb.BookingId IS NOT NULL GROUP BY sb.BookingId"
+    soft_delete_filter: "BK_MasterBookings.IsDeleted = 0"
+    business_meaning: Sale bill raised against a booking.
+    validation_status: VIEW_JOIN
+    notes: "BookingId IS NULL for air bills — use AirJobId for air."
+    blocked_for_raw_joins: false
+
+  - id: R009
+    name: sell_bills_to_job_booking
+    source_table: SellBills
+    source_column: JobId
+    target_table: Job_Booking
+    target_column: Id
+    cardinality: many_to_one
+    nullable: true
+    evidence: VIEW_JOIN
+    evidence_sources:
+      - view: vw_ProfitAndLossReport
+        join_sql: "LEFT JOIN SalesBillAgg_Export sb ON sb.JobId = j.Id"
+    business_meaning: Sell bill linked to the specific export job it covers.
+    validation_status: VIEW_JOIN
+    blocked_for_raw_joins: false
+
+  - id: R010
+    name: sell_bills_to_arrival_notice
+    source_table: SellBills
+    source_column: ArrivalId
+    target_table: ArrivalNotices
+    target_column: Id
+    cardinality: many_to_one
+    nullable: true
+    evidence: VIEW_JOIN
+    evidence_sources:
+      - view: vw_ProfitAndLossReport
+        join_sql: "LEFT JOIN SalesBillAgg_Import sb ON sb.ArrivalId = a.Id"
+      - view: vw_SalesBillOutstandingIndividual
+        join_sql: "ISNULL(b.ArrivalNo, b.JobNo) AS JobNo"
+    business_meaning: Sell bill linked to import arrival notice.
+    validation_status: VIEW_JOIN
+    blocked_for_raw_joins: false
+
+  - id: R011
+    name: receivables_to_sell_bills
+    source_table: Recievables
+    source_column: SellBillId
+    target_table: SellBills
+    target_column: Id
+    cardinality: many_to_one
+    nullable: true
+    evidence: VIEW_JOIN
+    evidence_sources:
+      - view: vw_SalesBillOutstandingIndividual
+        join_sql: "FROM dbo.Recievables r INNER JOIN dbo.SellBills sb ON sb.Id = r.SellBillId WHERE r.IsDeleted = 0 AND r.SellBillId IS NOT NULL GROUP BY r.SellBillId"
+      - view: vw_FLOutstanding
+        join_sql: "FROM dbo.Recievables r INNER JOIN dbo.SellBills sb ON r.SellBillId = sb.Id AND sb.IsDuebill = 1"
+      - view: vw_CombinedReceiptListing
+        join_sql: "LEFT JOIN SellBills sb ON sb.Id = r.SellBillId AND sb.IsDeleted = 0"
+    soft_delete_filter: "Recievables.IsDeleted = 0"
+    business_meaning: >
+      A receipt record reducing the outstanding balance on a sell bill.
+      One sell bill can have many partial receipts.
+    validation_status: VIEW_JOIN
+    blocked_for_raw_joins: false
+    notes: >
+      NOTE: Table name is 'Recievables' (misspelled in DB — missing 'i').
+      Always use this exact spelling in SQL.
+
+  - id: R012
+    name: credit_notes_to_sell_bills
+    source_table: CreditNotes
+    source_column: SellBillId
+    target_table: SellBills
+    target_column: Id
+    cardinality: many_to_one
+    nullable: false
+    evidence: VIEW_JOIN
+    evidence_sources:
+      - view: vw_SalesBillOutstandingIndividual
+        join_sql: "FROM dbo.CreditNotes cn WHERE cn.IsDeleted = 0 AND cn.SellBillId IS NOT NULL AND cn.IsFinalized = 1 GROUP BY cn.SellBillId"
+      - view: vw_ProfitAndLossReport
+        join_sql: "FROM dbo.CreditNotes n INNER JOIN EligibleSales b ON b.Id = n.SellBillId WHERE n.IsFinalized = 1 AND n.IsDeleted = 0"
+    soft_delete_filter: "CreditNotes.IsDeleted = 0"
+    financial_filter: "CreditNotes.IsFinalized = 1"
+    business_meaning: >
+      A credit note reduces the sell bill amount. Only finalized credit notes
+      affect outstanding calculations. Draft credit notes are excluded.
+    validation_status: VIEW_JOIN
+    blocked_for_raw_joins: false
+
+  # ══════════════════════════════════════════════════════════════════════════
+  # FINANCIAL CLUSTER — BUY SIDE
+  # ══════════════════════════════════════════════════════════════════════════
+
+  - id: R013
+    name: purchase_bills_to_party
+    source_table: PurchaseBills
+    source_column: PartyId
+    target_table: M_Parties
+    target_column: Id
+    cardinality: many_to_one
+    evidence: VIEW_JOIN
+    evidence_sources:
+      - view: vw_ProfitAndLossReport
+        join_sql: "FROM EligiblePurchase b LEFT JOIN DebitNotesByBill n ON n.BillId = b.Id"
+    business_meaning: The vendor charged on a purchase bill.
+    validation_status: VIEW_JOIN
+    blocked_for_raw_joins: false
+
+  - id: R014
+    name: purchase_bills_to_job_booking
+    source_table: PurchaseBills
+    source_column: JobId
+    target_table: Job_Booking
+    target_column: Id
+    cardinality: many_to_one
+    nullable: true
+    evidence: VIEW_JOIN
+    evidence_sources:
+      - view: vw_ProfitAndLossReport
+        join_sql: "LEFT JOIN PurchaseBillAgg_Export pb ON pb.JobId = j.Id"
+    business_meaning: Purchase bill linked to the export job it covers.
+    validation_status: VIEW_JOIN
+    blocked_for_raw_joins: false
+
+  - id: R015
+    name: purchase_bills_to_arrival_notice
+    source_table: PurchaseBills
+    source_column: ArrivalId
+    target_table: ArrivalNotices
+    target_column: Id
+    cardinality: many_to_one
+    nullable: true
+    evidence: VIEW_JOIN
+    evidence_sources:
+      - view: vw_ProfitAndLossReport
+        join_sql: "LEFT JOIN PurchaseBillAgg_Import pb ON pb.ArrivalId = a.Id"
+    business_meaning: Purchase bill linked to import arrival.
+    validation_status: VIEW_JOIN
+    blocked_for_raw_joins: false
+
+  - id: R016
+    name: payables_to_purchase_bills
+    source_table: Payables
+    source_column: PurchaseBillId
+    target_table: PurchaseBills
+    target_column: Id
+    cardinality: many_to_one
+    nullable: true
+    evidence: VIEW_JOIN
+    evidence_sources:
+      - view: vw_FLOutstanding
+        join_sql: "FROM dbo.Payables p INNER JOIN dbo.PurchaseBills pb ON p.PurchaseBillId = pb.Id AND pb.IsDuebill = 1 WHERE p.IsDeleted = 0"
+    soft_delete_filter: "Payables.IsDeleted = 0"
+    business_meaning: Payment made against a purchase bill.
+    validation_status: VIEW_JOIN
+    blocked_for_raw_joins: false
+    notes: "Table name is 'Payables'. Analogous to Recievables on the buy side."
+
+  - id: R017
+    name: debit_notes_to_purchase_bills
+    source_table: DebitNotes
+    source_column: PurchaseBillId
+    target_table: PurchaseBills
+    target_column: Id
+    cardinality: many_to_one
+    nullable: false
+    evidence: VIEW_JOIN
+    evidence_sources:
+      - view: vw_ProfitAndLossReport
+        join_sql: "FROM dbo.DebitNotes n INNER JOIN EligiblePurchase b ON b.Id = n.PurchaseBillId WHERE n.IsFinalized = 1 AND n.IsDeleted = 0"
+      - view: vw_FLOutstanding
+        join_sql: "FROM dbo.DebitNotes dn WHERE dn.IsDeleted = 0 GROUP BY dn.BookingId, dn.JobNo"
+    soft_delete_filter: "DebitNotes.IsDeleted = 0"
+    financial_filter: "DebitNotes.IsFinalized = 1"
+    business_meaning: Debit note reduces the purchase bill payable.
+    validation_status: VIEW_JOIN
+    blocked_for_raw_joins: false
+
+  # ══════════════════════════════════════════════════════════════════════════
+  # AIR SIDE CLUSTER
+  # ══════════════════════════════════════════════════════════════════════════
+
+  - id: R018
+    name: air_sale_bills_to_air_job
+    source_table: AirSaleBills
+    source_column: AirJobId
+    target_table: AirJobs
+    target_column: Id
+    cardinality: many_to_one
+    evidence: VIEW_JOIN
+    evidence_sources:
+      - view: vw_ProfitAndLossReport
+        join_sql: "FROM dbo.AirSaleBills b WHERE b.IsFinalized = 1 AND b.AirJobId IS NOT NULL GROUP BY AirJobId"
+      - view: vw_AirOutstanding
+        join_sql: "FROM AirSaleBills ... LEFT JOIN AirJobs"
+    soft_delete_filter: "AirJobs.IsDeleted = 0"
+    business_meaning: Sale bill for an air shipment.
+    validation_status: VIEW_JOIN
+    blocked_for_raw_joins: false
+
+  - id: R019
+    name: air_purchase_bills_to_air_job
+    source_table: AirPurchaseBills
+    source_column: AirJobId
+    target_table: AirJobs
+    target_column: Id
+    cardinality: many_to_one
+    evidence: VIEW_JOIN
+    evidence_sources:
+      - view: vw_ProfitAndLossReport
+        join_sql: "FROM dbo.AirPurchaseBills b WHERE b.IsFinalized = 1 AND b.AirJobId IS NOT NULL GROUP BY AirJobId"
+    business_meaning: Purchase bill for an air shipment.
+    validation_status: VIEW_JOIN
+    blocked_for_raw_joins: false
+
+  - id: R020
+    name: air_receivables_to_air_sale_bills
+    source_table: AirReceivables
+    source_column: AirSaleBillId
+    target_table: AirSaleBills
+    target_column: Id
+    cardinality: many_to_one
+    evidence: VIEW_JOIN
+    evidence_sources:
+      - view: vw_SalesBillOutstandingIndividual
+        join_sql: "FROM dbo.AirReceivables ar WHERE ar.IsDeleted = 0 AND ar.AirSaleBillId IS NOT NULL GROUP BY ar.AirSaleBillId"
+      - view: vw_CombinedReceiptListing
+        join_sql: "FROM AirReceivables r LEFT JOIN AirSaleBills asb ON asb.Id = r.AirSaleBillId"
+    soft_delete_filter: "AirReceivables.IsDeleted = 0"
+    business_meaning: Receipt against an air sale bill.
+    validation_status: VIEW_JOIN
+    blocked_for_raw_joins: false
+
+  - id: R021
+    name: air_credit_notes_to_air_sale_bills
+    source_table: AirCreditNotes
+    source_column: AirSaleBillId
+    target_table: AirSaleBills
+    target_column: Id
+    cardinality: many_to_one
+    evidence: VIEW_JOIN
+    evidence_sources:
+      - view: vw_SalesBillOutstandingIndividual
+        join_sql: "FROM dbo.AirCreditNotes acn WHERE acn.IsDeleted = 0 AND acn.AirSaleBillId IS NOT NULL AND acn.IsFinalized = 1 GROUP BY acn.AirSaleBillId"
+    soft_delete_filter: "AirCreditNotes.IsDeleted = 0"
+    financial_filter: "AirCreditNotes.IsFinalized = 1"
+    business_meaning: Credit note against an air sale bill.
+    validation_status: VIEW_JOIN
+    blocked_for_raw_joins: false
+
+  # ══════════════════════════════════════════════════════════════════════════
+  # PARTY / MASTER DATA CLUSTER
+  # ══════════════════════════════════════════════════════════════════════════
+
+  - id: R022
+    name: master_booking_to_shipper_party
+    source_table: BK_MasterBookings
+    source_column: ShipperId
+    target_table: M_Parties
+    target_column: Id
+    cardinality: many_to_one
+    nullable: true
+    evidence: VIEW_JOIN
+    evidence_sources:
+      - view: vw_FLOutstanding
+        join_sql: "LEFT JOIN dbo.M_Parties shipper ON shipper.Id = b.ShipperId"
+      - view: vw_DSRReport
+        join_sql: "LEFT JOIN dbo.M_Parties sp ON sp.Id = b.ShipperId"
+    business_meaning: The shipper/exporter on a booking.
+    validation_status: VIEW_JOIN
+    blocked_for_raw_joins: false
+
+  - id: R023
+    name: master_booking_to_client_party
+    source_table: BK_MasterBookings
+    source_column: ClientId
+    target_table: M_Parties
+    target_column: Id
+    cardinality: many_to_one
+    nullable: true
+    evidence: VIEW_JOIN
+    evidence_sources:
+      - view: vw_DSRReport
+        join_sql: "LEFT JOIN dbo.M_Parties cp ON cp.Id = b.ClientId"
+    business_meaning: The client (bill-to party) on a booking.
+    validation_status: VIEW_JOIN
+    blocked_for_raw_joins: false
+
+  - id: R024
+    name: booking_status_lookup
+    source_table: BK_MasterBookings
+    source_column: StatusId
+    target_table: BK_BookingStatus
+    target_column: Id
+    cardinality: many_to_one
+    evidence: VIEW_JOIN
+    evidence_sources:
+      - view: VW_BookingSummaryView
+        join_sql: "LEFT JOIN BK_BookingStatus bs ON b.StatusId = bs.Id"
+      - view: VW_BookingSummary
+        join_sql: "LEFT JOIN BK_BookingStatus bs ON mb.StatusId = bs.Id"
+    business_meaning: Human-readable booking status label.
+    validation_status: VIEW_JOIN
+    blocked_for_raw_joins: false
+
+  - id: R025
+    name: country_currency_lookup
+    source_table: MGL_Countries
+    source_column: Name
+    target_table: "* (UserCountry columns)"
+    target_column: UserCountry
+    cardinality: many_to_one
+    evidence: VIEW_JOIN
+    evidence_sources:
+      - view: vw_SalesBillOutstandingIndividual
+        join_sql: "FROM dbo.MGL_Countries c → CountryCurrency CTE used to resolve LocalCurrency"
+    business_meaning: >
+      Maps country name to local currency code.
+      Used by outstanding views to determine whether a bill is in local or foreign currency.
+    validation_status: VIEW_JOIN
+    blocked_for_raw_joins: false
+    notes: >
+      Join is on string match (UPPER LTRIM RTRIM applied in view).
+      Currency resolution: blank GlobalCurrency on a bill = use LocalCurrency from this table.
+
+  # ══════════════════════════════════════════════════════════════════════════
+  # CANDIDATES — not yet JOIN-verified, blocked for production queries
+  # ══════════════════════════════════════════════════════════════════════════
+
+  - id: RC001
+    name: sell_bills_job_no_to_job_booking_job_no
+    source_table: SellBills
+    source_column: JobNo
+    target_table: Job_Booking
+    target_column: JobNo
+    evidence: CANDIDATE
+    validation_status: CANDIDATE
+    blocked_for_raw_joins: true
+    notes: >
+      JobNo is not guaranteed unique. The master prompt flags this explicitly.
+      Use SellBills.JobId → Job_Booking.Id (R009) instead.
+      This relationship is documented for awareness only.
+
+  - id: RC002
+    name: purchase_bills_job_no_to_job_booking_job_no
+    source_table: PurchaseBills
+    source_column: JobNo
+    target_table: Job_Booking
+    target_column: JobNo
+    evidence: CANDIDATE
+    validation_status: CANDIDATE
+    blocked_for_raw_joins: true
+    notes: Same non-uniqueness hazard as RC001. Use R014 instead.
+
+  - id: RC003
+    name: acc_fl_to_master_booking
+    source_table: ACC_FL
+    source_column: BookingId
+    target_table: BK_MasterBookings
+    target_column: Id
+    evidence: CANDIDATE
+    validation_status: CANDIDATE
+    blocked_for_raw_joins: true
+    notes: >
+      ACC_FL is a freight ledger table used in vw_FLOutstanding_3thing and
+      VW_FLBillRegister. Relationship implied by view logic but join SQL not
+      extracted from those views yet. Needs DB profiling before use.
